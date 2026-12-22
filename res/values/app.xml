@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/desk</item>
+        <item name="android:navigationBarColor">#14222e</item>
+        <item name="android:windowBackground">@color/desk</item>
+    </style>
+    <color name="desk">#306998</color>
+    <color name="icon_back">#306998</color>
+    <string name="app_name">Phone Designer</string>
+</resources>

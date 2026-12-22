@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/desk</item>
+        <item name="android:navigationBarColor">#13202c</item>
+        <item name="android:windowBackground">@color/desk</item>
+    </style>
+    <color name="desk">#1b3f5e</color>
+</resources>

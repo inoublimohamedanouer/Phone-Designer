@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Phone Designer</title>
+<meta name="claude:search" content="A touch-friendly form designer for PyQt5, similar to Qt Designer but made for phones. Drag labels, buttons, inputs, lists and tables onto a window, edit their properties, then copy window.ui and a short main.py that opens it, with a one-time setup file for Pydroid 3 on Android. Blue workspace with a light window in the middle and a tool panel below.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13202c);--ink:light-dark(#14222e,#eaf1f7);--soft:light-dark(#4d5f6e,#a9bccb);--line:light-dark(#cfd9e1,#30475a);--field:light-dark(#eef3f7,#1d3040);--desk:light-dark(#306998,#1b3f5e);--on:#fff;--key:#ffd43b;--bad:light-dark(#b3261e,#ffb0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@supports not (color:light-dark(#fff,#000)){:root{--bg:#fff;--ink:#14222e;--soft:#4d5f6e;--line:#cfd9e1;--field:#eef3f7;--desk:#306998;--bad:#b3261e}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr) minmax(0,46%)/minmax(0,1fr);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:8px;background:var(--field);padding:0 14px;font-weight:600;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--key);outline-offset:1px}
+[hidden]{display:none!important}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 16px;color:var(--on)}
+h1{font-size:18px;line-height:1.1;margin:0 auto 0 0;font-weight:700}
+header button,.zoom button{background:#0003;color:#fff}
+header button{padding:0 10px}header button:disabled{opacity:.4;cursor:default}
+#play{background:var(--key);color:#14222e;padding:0 14px}
+main{position:relative;overflow:hidden}
+#desk{position:absolute;inset:0;overflow:auto;padding:14px 16px 64px;display:grid;place-items:safe center}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
+.zoom button{background:#0e2b42;min-width:44px;padding:0 10px}
+#toast{position:absolute;left:12px;right:12px;top:8px;margin:auto;width:fit-content;max-width:calc(100% - 24px);background:#0e1a24;color:#fff;border-radius:8px;padding:10px 14px;font-size:15px;pointer-events:none;z-index:9}
+/* the window being designed: always looks like a light desktop window */
+#frame{position:relative;flex:none;color-scheme:light;touch-action:pan-x pan-y}
+#win{position:absolute;left:0;top:0;transform-origin:0 0;background:#f0f0f0;color:#000;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 0 0 1px #0f3452,0 14px 30px #0005;user-select:none;-webkit-user-select:none}
+#bar{position:absolute;left:0;right:0;top:-30px;height:30px;background:#fff;box-shadow:0 0 0 1px #0f3452;display:flex;align-items:center;padding:0 10px;font-size:12px;white-space:nowrap;overflow:hidden}
+#bar i{margin-left:auto;padding-left:12px;font-style:normal;letter-spacing:6px;color:#555}
+#grid{position:absolute;inset:0;background-image:radial-gradient(#a9b4bd 0.8px,transparent 1px);background-size:10px 10px;background-position:-5px -5px}
+.w{position:absolute;touch-action:none;cursor:move}
+.w>*{width:100%;height:100%;margin:0;min-height:0;font:inherit;color:inherit;border-radius:0;outline-offset:0}
+.edit .w>*{pointer-events:none}
+.live .w{cursor:default;touch-action:auto}
+.w .lab{display:flex;align-items:center;overflow:hidden;white-space:pre}
+.w .wrap{white-space:pre-wrap}
+.w .btn{background:#e1e1e1;border:1px solid #adadad;padding:0 4px;font-weight:inherit;overflow:hidden;white-space:nowrap}
+.live .btn:active{background:#cce4f7;border-color:#005499}
+.w .inp{background:#fff;border:1px solid #7a7a7a;padding:0 4px}
+.w textarea.inp{padding:4px;resize:none;display:block}
+.w .chk{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.chk input{width:13px;height:13px;margin:0;flex:none;accent-color:#0067c0}
+.w .lst{background:#fff;border:1px solid #828790;overflow:auto;padding:1px}
+.lst div{padding:1px 4px;min-height:1.4em;white-space:nowrap}.lst .on{background:#0078d7;color:#fff}
+.w .tab{background:#fff;border:1px solid #828790;overflow:auto}
+.tab table{border-collapse:collapse;font-size:inherit}.tab td,.tab th{border:1px solid #d8d8d8;height:30px;padding:0 4px;font-weight:400}
+.tab th{background:#f5f5f5;min-width:24px}.tab thead th+th{min-width:100px;width:100px}
+#win.modern{background:#f5f7fb;color:#1c2433}
+.modern .btn{background:var(--ac);color:var(--act);border:0;border-radius:8px}.live.modern .btn:active{background:var(--ac);filter:brightness(.85)}
+.modern .inp,.modern .lst,.modern .tab{border:1px solid #c3cad8;border-radius:8px}.modern .inp{padding:0 8px}.modern select.inp,.modern [type=number].inp{border-radius:3px;padding:0 4px}.modern textarea.inp{padding:4px 8px}
+.modern .chk input{accent-color:var(--ac);width:16px;height:16px}.modern .lst .on{background:var(--ac);color:var(--act)}.modern .tab th{background:#e9edf5}
+.modern #bar{background:var(--ac);color:var(--act)}.modern #bar i{color:inherit}
+#sel{position:absolute;border:2px solid #0067c0;pointer-events:none}
+#sel b{position:absolute;pointer-events:auto;touch-action:none;display:grid;place-items:center}
+#sel b::after{content:"";width:55%;height:55%;background:var(--key);border:2px solid #14222e;border-radius:3px}
+.gd{position:absolute;background:#e0115f;pointer-events:none}
+#ghost{position:fixed;z-index:20;pointer-events:none;background:var(--key);color:#14222e;border-radius:8px;padding:8px 12px;font-weight:600;transform:translate(-50%,-130%)}
+</style>
+<header><h1>Phone Designer</h1>
+<button id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></svg></button>
+<button id="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h4"/></svg></button>
+<button id="play">Preview</button></header>
+<main><div id="desk"><div id="frame"><div id="win"></div></div></div>
+<div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zf">Fit</button><button id="zi" aria-label="Zoom in">+</button></div>
+<div id="toast" role="status" hidden></div></main>
+<style>
+aside{background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+nav{display:flex;border-bottom:1px solid var(--line);flex:none}
+nav button{flex:1;background:none;border-radius:0;padding:0 4px;font-size:15px;color:var(--soft);min-height:46px;border-bottom:3px solid transparent}
+nav [aria-selected=true]{color:var(--ink);border-color:var(--desk)}
+nav button:focus-visible{outline-offset:-3px}
+#pane{flex:1;overflow:auto;padding:12px 16px 24px;overscroll-behavior:contain}
+#pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#pal button{display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 2px;font-size:13px;line-height:1.15;min-height:68px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.note{color:var(--soft);font-size:14px;margin:10px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.row button{flex:1 1 auto}
+.f{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 10px;align-items:center;margin-bottom:8px}
+.f label,.four label{font-size:14px;color:var(--soft)}
+#pane input:not([type=checkbox]):not([type=color]),#pane select,#pane textarea{width:100%;min-height:44px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px}
+#pane textarea{min-height:88px;resize:vertical;display:block}
+#pane input[type=checkbox]{width:24px;height:24px;accent-color:var(--desk);margin:10px 0}
+#pane input[type=color]{width:64px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:4px}
+.col{display:flex;gap:8px;align-items:center}
+.err{grid-column:2;color:var(--bad);font-size:14px}.err:empty{display:none}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.head{font-weight:700;margin:0 0 10px}.head span{font-weight:400;color:var(--soft)}
+.ob{display:flex;gap:4px;margin-bottom:4px}.ob>:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob.on>:first-child{background:var(--desk);color:#fff}.ob span{font-weight:400;opacity:.8}
+.seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.seg button{flex:1 1 auto;padding:0 4px;font-size:14px}.seg [aria-pressed=true]{background:var(--desk);color:#fff}
+.cbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--field);border-radius:8px 8px 0 0;padding:6px 6px 6px 12px;font-weight:600;border-bottom:1px solid var(--line)}.cbar button{min-width:112px}#save{min-width:72px;background:var(--bg)}
+pre{margin:0 0 10px;background:var(--field);border-radius:0 0 8px 8px;padding:12px;overflow:auto;max-height:340px;font:13px/1.5 ui-monospace,Consolas,monospace;user-select:text;-webkit-user-select:text}
+.main{background:var(--key)!important;color:#14222e}
+body.playing{grid-template-rows:auto minmax(0,1fr) 0}body.playing aside{visibility:hidden}
+/* keyboard open: more room for the field being typed in */
+@media(max-height:480px) and (max-width:759px){body:not(.playing){grid-template-rows:auto minmax(0,26%) minmax(0,1fr)}.zoom{display:none}}
+@media(min-width:760px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 370px}header{grid-column:1/3}body.playing{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 0}}
+</style>
+<aside><nav role="tablist" id="tabs"></nav><div id="pane" role="tabpanel"></div></aside>
+<input type="file" id="file" hidden>
+<script>
+{
+const $=i=>document.getElementById(i),app=window.Phone||null; /* Phone: the Android app's own save, copy and storage */
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p){if(a==='style')Object.assign(e.style,p[a]);else if(a in e)e[a]=p[a];else e.setAttribute(a,p[a])}e.append(...k.filter(x=>x!=null));return e};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* ---------- widget catalogue ---------- */
+const T={
+ QLabel:{n:'Label',base:'label',w:120,h:24,d:{text:'Label',align:'left',wrap:false},ic:'<path d="M5 19 12 5l7 14M8 14h8"/>'},
+ QPushButton:{n:'Button',base:'pushButton',w:110,h:32,d:{text:'Button'},ic:'<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 12h8"/>'},
+ QLineEdit:{n:'Line edit',base:'lineEdit',w:160,h:28,d:{text:'',hint:'',align:'left',pass:false},ic:'<rect x="3" y="7" width="18" height="10"/><path d="M7 10v4"/>'},
+ QCheckBox:{n:'Check box',base:'checkBox',w:120,h:24,d:{text:'Check box',checked:false},ic:'<rect x="5" y="5" width="14" height="14"/><path d="m8 12 3 3 5-6"/>'},
+ QRadioButton:{n:'Radio',base:'radioButton',w:120,h:24,d:{text:'Radio button',checked:false},ic:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>'},
+ QComboBox:{n:'Combo box',base:'comboBox',w:140,h:28,d:{items:['Item 1','Item 2']},ic:'<rect x="3" y="7" width="18" height="10"/><path d="m14 11 2 2 2-2"/>'},
+ QListWidget:{n:'List',base:'listWidget',w:160,h:110,d:{items:['Item 1','Item 2']},ic:'<rect x="4" y="4" width="16" height="16"/><path d="M8 9h8M8 12h8M8 15h5"/>'},
+ QTableWidget:{n:'Table',base:'tableWidget',w:260,h:140,d:{cols:['Column 1','Column 2'],rows:3},ic:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M3 14.500h18M10 5v14"/>'},
+ QSpinBox:{n:'Spin box',base:'spinBox',w:80,h:28,d:{value:0,min:0,max:99},ic:'<rect x="3" y="7" width="18" height="10"/><path d="m14.500 11 1.500-1.500 1.500 1.500M14.500 13.500l1.500 1.500 1.500-1.500"/>'},
+ QTextEdit:{n:'Text edit',base:'textEdit',w:180,h:90,d:{text:''},ic:'<rect x="4" y="4" width="16" height="16"/><path d="M8 8v4M11 16h5"/>'}
+};
+const icon=c=>`<svg viewBox="0 0 24 24" aria-hidden="true">${T[c].ic}</svg>`;
+let uid=1;
+const mk=(cls,o={})=>({id:uid++,cls,name:'',x:20,y:20,w:T[cls].w,h:T[cls].h,pt:10,bold:false,style:'',...structuredClone(T[cls].d),...o});
+const example=()=>({form:{name:'Form',title:'Prime checker',w:320,h:270},ws:[
+ mk('QLabel',{name:'lblTitle',text:'Is it a prime number?',x:20,y:20,w:280,h:32,pt:14,bold:true,align:'center'}),
+ mk('QLabel',{name:'lblNumber',text:'Number:',x:20,y:80,w:80,h:30}),
+ mk('QLineEdit',{name:'txtNumber',hint:'For example 17',x:110,y:80,w:190,h:30}),
+ mk('QPushButton',{name:'btnCheck',text:'Check',x:110,y:130,w:90,h:34}),
+ mk('QPushButton',{name:'btnClear',text:'Clear',x:210,y:130,w:90,h:34}),
+ mk('QLabel',{name:'lblResult',text:'Result',x:20,y:190,w:280,h:40,pt:12,align:'center',style:'color: #0b4f7d; background-color: #dcebf7; border-radius: 8px;'})]});
+
+/* ---------- state ---------- */
+const KEY='pocket-pyqt-v1';
+let S,sel=null,tab='widgets',file='main',zoom=1,auto=true,live=false,past=[],next=[],lastKey=null;
+const snap=()=>JSON.stringify(S);
+const FONTS={Poppins:'ofl/poppins/Poppins',Tajawal:'ofl/tajawal/Tajawal',Ubuntu:'ufl/ubuntu/Ubuntu','Comic Neue':'ofl/comicneue/ComicNeue','Space Mono':'ofl/spacemono/SpaceMono'};
+const onCol=c=>{const n=parseInt(c.slice(1),16);return((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>150?'#14222e':'#ffffff'};
+const adopt=o=>{S=o;delete o.code;for(const w of o.ws)delete w.fn;o.form={font:'Poppins',theme:'modern',accent:'#306998',...o.form};uid=Math.max(0,...S.ws.map(w=>w.id))+1};
+const store=()=>{try{app?app.keep(snap()):localStorage.setItem(KEY,snap())}catch{}window.claude?.hot?.snapshot?.(()=>({S,sel,tab,file}))};
+const cur=()=>S.ws.find(w=>w.id===sel);
+function edit(fn,key=null,panel=true){
+  if(!key||key!==lastKey){past.push(snap());if(past.length>100)past.shift()}
+  lastKey=key;next=[];fn();done(panel)}
+function done(panel=true){store();draw();if(panel)pane()}
+function step(a,b){if(!a.length)return;b.push(snap());adopt(JSON.parse(a.pop()));lastKey=null;if(!cur())sel=null;done()}
+let tt;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3800)}
+
+/* ---------- names ---------- */
+const PY=new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
+const QW=new Set('x y pos size width height rect geometry show hide close move resize font style layout parent update repaint raise_ lower cursor event window setFocus objectName children sender signal destroyed property palette mask grab scroll render rtl isVisible windowTitle'.split(' '));
+const okId=n=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)&&!PY.has(n);
+function nameErr(n,id){
+  if(!okId(n))return 'Use letters, digits and _ only, starting with a letter.';
+  if(QW.has(n))return 'PyQt5 already uses this name. Choose another.';
+  if(S.ws.some(w=>w.id!==id&&w.name===n)||(id&&n===S.form.name))return 'Another object already has this name.';
+  return ''}
+function fresh(base){if(!nameErr(base,-1))return base;let i=2;while(nameErr(base+'_'+i,-1))i++;return base+'_'+i}
+
+/* ---------- drawing the window ---------- */
+const css=(s,p)=>(s.match(new RegExp('(?:^|[;{\\s])'+p+'\\s*:\\s*([^;}]+)','i'))||[])[1]?.trim()||'';
+function body(w){
+  const jc={left:'flex-start',center:'center',right:'flex-end'}[w.align];
+  const lines=()=>w.items.map((t,i)=>el('div',{textContent:t,onclick(){if(!live)return;for(const s of this.parentNode.children)s.className='';this.className='on'}}));
+  switch(w.cls){
+   case'QLabel':return el('div',{className:'lab'+(w.wrap?' wrap':''),style:{justifyContent:jc,textAlign:w.align}},el('span',{textContent:w.text}));
+   case'QPushButton':return el('button',{className:'btn',textContent:w.text,tabIndex:live?0:-1});
+   case'QLineEdit':return el('input',{className:'inp',type:w.pass?'password':'text',autocomplete:'off',value:w.text,placeholder:w.hint,tabIndex:live?0:-1,style:{textAlign:w.align}});
+   case'QCheckBox':case'QRadioButton':return el('label',{className:'chk'},el('input',{type:w.cls==='QCheckBox'?'checkbox':'radio',name:'qr',checked:w.checked,tabIndex:live?0:-1}),w.text);
+   case'QComboBox':return el('select',{className:'inp',tabIndex:live?0:-1},...w.items.map(t=>el('option',{textContent:t})));
+   case'QListWidget':return el('div',{className:'lst'},...lines());
+   case'QTableWidget':return el('div',{className:'tab'},el('table',{},el('thead',{},el('tr',{},el('th'),...w.cols.map(c=>el('th',{textContent:c})))),el('tbody',{},...Array.from({length:Math.min(w.rows,100)},(_,i)=>el('tr',{},el('th',{textContent:i+1}),...w.cols.map(()=>el('td')))))));
+   case'QSpinBox':return el('input',{className:'inp',type:'number',min:w.min,max:w.max,value:w.value,tabIndex:live?0:-1});
+   case'QTextEdit':return el('textarea',{className:'inp',value:w.text,tabIndex:live?0:-1})}}
+function draw(){
+  const f=S.form,win=$('win'),d=$('desk');
+  if(auto)zoom=clamp(Math.min((d.clientWidth-32)/f.w,(d.clientHeight-78)/(f.h+30)),.3,2);
+  $('frame').style.cssText=`width:${f.w*zoom}px;height:${(f.h+30)*zoom}px`;
+  Object.assign(win.style,{width:f.w+'px',height:f.h+'px',top:30*zoom+'px',transform:`scale(${zoom})`});
+  win.className=(live?'live':'edit')+(f.theme==='modern'?' modern':'');win.style.setProperty('--ac',f.accent);win.style.setProperty('--act',onCol(f.accent));win.style.fontFamily=FONTS[f.font]?`"${f.font}",Roboto,sans-serif`:'';
+  win.replaceChildren(el('div',{id:'bar'},el('span',{textContent:f.title}),el('i',{textContent:'–□×'})),live?'':el('div',{id:'grid'}),
+   ...S.ws.map(w=>{const e=el('div',{className:'w',style:{left:w.x+'px',top:w.y+'px',width:w.w+'px',height:w.h+'px',fontSize:w.pt*4/3+'px',fontWeight:w.bold?700:400}},body(w));e.dataset.id=w.id;
+     const c=css(w.style,'color'),b=css(w.style,'background-color');if(c)e.firstChild.style.color=c;if(b)e.firstChild.style.background=b;const q=css(w.style,'border-radius');if(q)e.firstChild.style.borderRadius=q;return e}));
+  if(!live)marks();
+  $('undo').disabled=!past.length||live;$('redo').disabled=!next.length||live}
+function marks(){
+  $('sel')?.remove();const w=cur(),o=w||S.form,s=32/zoom,h=s/2,e=el('div',{id:'sel',style:{left:(w?w.x:0)-2+'px',top:(w?w.y:0)-2+'px',width:o.w+4+'px',height:o.h+4+'px',borderWidth:2/zoom+'px'}});
+  if(!w)e.style.borderStyle='dashed';
+  const spots=[['se','100%','100%','nwse-resize']];if(w){if(o.h*zoom>26)spots.unshift(['e','100%','50%','ew-resize']);if(o.w*zoom>60)spots.unshift(['s','50%','100%','ns-resize'])}
+  /* corner handle sits slightly outside so small widgets can still be dragged */
+  for(const[k,x,y,c]of spots){const q=k==='se'?h*.6:h,b=el('b',{style:{left:x,top:y,width:s+'px',height:s+'px',margin:`${-(k==='e'?h:k==='s'?h*.6:q)}px 0 0 ${-(k==='s'?h:k==='e'?h*.6:q)}px`,cursor:c}});b.dataset.h=k;e.append(b)}
+  $('win').append(e)}
+
+/* ---------- touch: select, move, resize ---------- */
+const NEAR=5,G=5,rnd=v=>Math.round(v/G)*G;
+let drag=null;
+function snapTo(v,len,axis,id,out){ /* align edges and centres with other widgets, else the grid */
+  const P=axis?'y':'x',L=axis?'h':'w',c=[S.form[L]/2];for(const o of S.ws)if(o.id!==id)c.push(o[P],o[P]+o[L]/2,o[P]+o[L]);
+  let best=null;for(const t of c)for(const k of[0,len/2,len]){const d=Math.abs(v+k-t);if(d<=NEAR&&(!best||d<best.d)&&Number.isInteger(t-k))best={d,v:t-k,t}}
+  if(best){out.push([axis,best.t]);return best.v}return rnd(v)}
+function guides(g){for(const e of document.querySelectorAll('.gd'))e.remove();for(const[a,t]of g)$('win').append(el('div',{className:'gd',style:a?{left:0,right:0,top:t+'px',height:1/zoom+'px'}:{top:0,bottom:0,left:t+'px',width:1/zoom+'px'}}))}
+$('win').addEventListener('pointerdown',e=>{
+  if(live||e.button)return;const h=e.target.closest('[data-h]')?.dataset.h,n=e.target.closest('.w');
+  if(!h&&!n){drag={tap:true,px:e.clientX,py:e.clientY};return}
+  if(!h){const id=+n.dataset.id;if(sel!==id){sel=id;lastKey=null;marks();if(tab!=='widgets')pane()}}
+  const o=cur()||S.form;drag={h,o,id:o.id,px:e.clientX,py:e.clientY,x:o.x,y:o.y,w:o.w,ht:o.h,before:snap(),z:zoom,moved:false,pid:e.pointerId};
+  try{$('win').setPointerCapture(e.pointerId)}catch{}e.preventDefault()});
+$('win').addEventListener('pointermove',e=>{
+  if(!drag||drag.tap||e.pointerId!==drag.pid)return;const dx=(e.clientX-drag.px)/drag.z,dy=(e.clientY-drag.py)/drag.z;
+  if(!drag.moved&&Math.hypot(dx,dy)*drag.z<5)return;drag.moved=true;const o=drag.o,g=[],F=S.form;
+  if(!drag.h){o.x=clamp(snapTo(drag.x+dx,o.w,0,o.id,g),0,Math.max(0,F.w-o.w));o.y=clamp(snapTo(drag.y+dy,o.h,1,o.id,g),0,Math.max(0,F.h-o.h))}
+  else{const isF=o===F,m=isF?120:15;if(drag.h!=='s')o.w=clamp(rnd(drag.w+dx),m,isF?2000:Math.max(m,F.w-o.x));if(drag.h!=='e')o.h=clamp(rnd(drag.ht+dy),isF?80:15,isF?2000:Math.max(15,F.h-o.y))}
+  if(o===F){$('win').style.width=F.w+'px';$('win').style.height=F.h+'px'}
+  else{const n=$('win').querySelector(`[data-id="${o.id}"]`);Object.assign(n.style,{left:o.x+'px',top:o.y+'px',width:o.w+'px',height:o.h+'px'})}
+  Object.assign($('sel').style,{left:(o.x||0)-2+'px',top:(o.y||0)-2+'px',width:o.w+4+'px',height:o.h+4+'px'});guides(g)});
+const drop=e=>{if(!drag)return;const d=drag;drag=null;guides([]);
+  if(d.tap){if(e.type==='pointerup'&&Math.hypot(e.clientX-d.px,e.clientY-d.py)<8){sel=null;lastKey=null;marks();pane()}return}
+  if(d.moved){if(snap()!==d.before){past.push(d.before);next=[];lastKey=null}done()}
+  else if(!d.h){tab='props';tabs();pane()}};
+$('win').addEventListener('pointerup',drop);$('win').addEventListener('pointercancel',drop);
+
+/* ---------- adding ---------- */
+function add(cls,x,y){
+  const F=S.form,t=T[cls],w=Math.min(t.w,F.w),h=Math.min(t.h,F.h);
+  if(x==null){const k=20+S.ws.length%8*10;x=k;y=k; /* no free spot: cascade */
+    find:for(let b=10;b<=F.h-h;b+=10)for(let a=10;a<=F.w-w;a+=10)if(!S.ws.some(o=>a<o.x+o.w+5&&a+w+5>o.x&&b<o.y+o.h+5&&b+h+5>o.y)){x=a;y=b;break find}}
+  x=clamp(rnd(x),0,F.w-w);y=clamp(rnd(y),0,F.h-h);
+  edit(()=>{const o=mk(cls,{x,y,w,h,name:fresh(t.base)});S.ws.push(o);sel=o.id})}
+function palDrag(e,cls){
+  if(e.button)return;const b=e.currentTarget,x0=e.clientX,y0=e.clientY;let g=null;b.setPointerCapture(e.pointerId);
+  const mv=e=>{if(!g&&Math.hypot(e.clientX-x0,e.clientY-y0)>8){g=el('div',{id:'ghost',textContent:T[cls].n});document.body.append(g)}if(g){g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'}};
+  const up=e=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);b.removeEventListener('pointercancel',up);if(!g)return;g.remove();b.dataset.skip=1;setTimeout(()=>delete b.dataset.skip,60);
+    if(e.type==='pointercancel')return;const r=$('win').getBoundingClientRect(),k=$('desk').getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom&&e.clientY<=k.bottom&&e.clientX<=k.right)add(cls,(e.clientX-r.left)/zoom-T[cls].w/2,(e.clientY-r.top)/zoom-T[cls].h/2);else toast('Drop it on the window to add it')};
+  b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)}
+
+/* ---------- panel ---------- */
+const TABS=[['widgets','Widgets'],['props','Properties'],['objects','Objects'],['files','Files']];
+function tabs(){$('tabs').replaceChildren(...TABS.map(([k,n])=>el('button',{id:'tab-'+k,role:'tab','aria-selected':String(tab===k),textContent:n,onclick(){tab=k;tabs();pane();store();$('tab-'+k).focus()}})))}
+let shown='';
+function pane(){const k=tab+'|'+sel+'|'+file,p=$('pane'),y=k===shown?p.scrollTop:0;shown=k;p.replaceChildren(...PANES[tab]());p.scrollTop=y}
+async function copy(t,pre,b){
+  let ok=false;try{if(app)app.copy(t);else await navigator.clipboard.writeText(t);ok=true}catch{
+    const a=el('textarea',{value:t,readOnly:true,style:{position:'fixed',top:0,left:0,opacity:0}});document.body.append(a);a.select();a.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch{}a.remove()}
+  if(ok){b.textContent='Copied';setTimeout(()=>b.textContent='Copy code',2000)}
+  else{getSelection().selectAllChildren(pre);toast('Code selected. Long-press it and choose Copy.')}}
+const field=(l,id,input,err)=>{input.id=id;return el('div',{className:'f'},el('label',{htmlFor:id,textContent:l}),input,err)};
+const PANES={
+ widgets:()=>[el('div',{id:'pal'},...Object.keys(T).map(c=>{const b=el('button',{id:'add-'+c,innerHTML:icon(c),onclick(){if(!b.dataset.skip)add(c)}},el('span',{textContent:T[c].n}));b.addEventListener('pointerdown',e=>palDrag(e,c));return b})),
+  el('p',{className:'note',textContent:'Tap to add, or drag one onto the window. Tap a widget there to edit it.'})],
+ objects:()=>[el('div',{className:'ob'+(sel==null?' on':'')},el('button',{onclick(){sel=null;tab='props';tabs();done()}},S.form.name+' ',el('span',{textContent:'QWidget'}))),
+  ...S.ws.map((w,i)=>el('div',{className:'ob'+(w.id===sel?' on':'')},el('button',{onclick(){sel=w.id;tab='props';tabs();done()}},w.name+' ',el('span',{textContent:w.cls})),
+   ...[[-1,'↑','Move up'],[1,'↓','Move down']].map(([d,t,a])=>el('button',{textContent:t,'aria-label':a+' '+w.name,disabled:!S.ws[i+d],style:{opacity:S.ws[i+d]?1:.35},onclick(){edit(()=>{S.ws.splice(i+d,0,...S.ws.splice(i,1))})}})))),
+  el('p',{className:'note',textContent:'This order is also the Tab key order. Lower items are drawn on top.'})],
+ props:()=>{
+  const w=cur(),o=w||S.form,out=[];
+  const set=(k,v)=>edit(()=>{o[k]=v},sel+k,false);
+  const txt=(l,k)=>out.push(field(l,'p-'+k,el('input',{value:o[k],autocomplete:'off',oninput(){set(k,this.value)}})));
+  const num=(l,k,a,b)=>{const id='p-'+k;return el('div',{},el('label',{htmlFor:id,textContent:l}),el('input',{id,type:'number',inputMode:'numeric',value:o[k],oninput(){const v=Math.round(+this.value);if(this.value!==''&&v>=a&&v<=b)set(k,v)},onblur(){this.value=o[k]}}))};
+  const four=(...k)=>out.push(el('div',{className:'four'},...k));
+  const chk=(l,k)=>out.push(field(l,'p-'+k,el('input',{type:'checkbox',checked:o[k],onchange(){const v=this.checked;edit(()=>{if(k==='checked'&&v&&o.cls==='QRadioButton')for(const r of S.ws)if(r.cls==='QRadioButton')r.checked=false;o[k]=v},null,false)}})));
+  const area=(l,k)=>out.push(field(l,'p-'+k,el('textarea',{value:Array.isArray(o[k])?o[k].join('\n'):o[k],oninput(){set(k,Array.isArray(o[k])?(this.value?this.value.split('\n'):[]):this.value)}})));
+  out.push(el('p',{className:'head'},w?T[w.cls].n+' ':'Window ',el('span',{textContent:w?w.cls:'QWidget'})));
+  if(w)out.push(el('div',{className:'row'},el('button',{id:'dup',textContent:'Duplicate',onclick:dup}),el('button',{id:'del',textContent:'Delete',onclick:del})));
+  const e1=el('div',{className:'err',role:'alert'});
+  out.push(field('objectName','p-name',el('input',{value:o.name,autocomplete:'off',autocapitalize:'off',spellcheck:false,oninput(){const n=this.value.trim(),x=w?nameErr(n,w.id):okId(n)?(S.ws.some(q=>q.name===n)?'Another object already has this name.':''):'Use letters, digits and _ only, starting with a letter.';e1.textContent=x;if(!x)set('name',n)}}),e1));
+  if(!w){txt('Title','title');
+    const pick=(l,k,opts)=>out.push(field(l,'p-'+k,el('select',{onchange(){set(k,this.value)}},...opts.map(([v,n])=>el('option',{value:v,textContent:n,selected:o[k]===v})))));
+    pick('Font','font',[['Poppins','Poppins'],['Tajawal','Tajawal (Arabic too)'],['Ubuntu','Ubuntu'],['Comic Neue','Comic Neue'],['Space Mono','Space Mono'],['','System font']]);
+    pick('Look','theme',[['modern','Modern'],['classic','Classic Qt']]);
+    out.push(field('Main colour','p-accent',el('input',{type:'color',value:o.accent,oninput(){set('accent',this.value)}})));
+    four(num('Width','w',120,2000),num('Height','h',80,2000));
+    out.push(el('div',{className:'row'},el('button',{textContent:'Phone size (360 × 640)',onclick(){edit(()=>{o.w=360;o.h=640});auto=true;draw()}})));return out}
+  if('text'in w)(w.cls==='QTextEdit'||w.cls==='QLabel'?area:txt)('Text','text');
+  if('hint'in w)txt('Placeholder','hint');
+  if('items'in w)area('Items, one per line','items');
+  if('cols'in w){area('Columns, one per line','cols');four(num('Rows','rows',0,1000))}
+  if('min'in w)four(num('Value','value',-1e6,1e6),num('Min','min',-1e6,1e6),num('Max','max',-1e6,1e6));
+  if('checked'in w)chk('Checked','checked');
+  four(num('X','x',0,2000),num('Y','y',0,2000),num('Width','w',10,2000),num('Height','h',10,2000));
+  four(num('Font size','pt',5,96));chk('Bold','bold');
+  if('align'in w)out.push(field('Align','p-align',el('select',{onchange(){set('align',this.value)}},...['left','center','right'].map(v=>el('option',{value:v,textContent:v[0].toUpperCase()+v.slice(1),selected:o.align===v})))));
+  if('wrap'in w)chk('Word wrap','wrap');if('pass'in w)chk('Password','pass');
+  for(const[l,p,df]of[['Text colour','color','#000000'],['Background','background-color','#ffffff']]){const v=css(w.style,p);
+    const put=c=>edit(()=>{const s=w.style.split(';').map(x=>x.trim()).filter(x=>x&&x.split(':')[0].trim().toLowerCase()!==p);if(c)s.push(p+': '+c);w.style=s.length?s.join('; ')+';':''},w.id+p,!c);
+    out.push(field(l,'p-'+p,el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(v)?v:df,oninput(){put(this.value);r.hidden=false}})));
+    const r=el('button',{textContent:'Default',hidden:!v,onclick(){lastKey=null;put('')}}),f=out.at(-1),i=f.lastChild;f.append(el('div',{className:'col'},i,r))}
+  return out},
+ files:()=>{const f=files(),nm={main:'main.py',ui:'window.ui',setup:'setup_phone.py'}[file]||'main.py',t=f[nm];
+  const pre=el('pre',{textContent:t,tabIndex:0});
+  return[  el('div',{className:'seg'},...[['main','main.py'],['ui','window.ui'],['setup','Phone setup']].map(([k,n])=>el('button',{'aria-pressed':String(file===k),textContent:n,onclick(){file=k;pane()}}))),
+  el('p',{className:'note',style:{margin:'0 0 8px'},textContent:{
+   main:'This only opens the window. Write the Python for your buttons yourself. It works on a computer and, after Phone setup, in Pydroid 3.',
+   ui:'The design. On a phone: tap Copy code, run main.py in Pydroid, then tap Import.',
+   setup:'Do this once. Install PySide6 from Quick install in Pydroid, then paste this into a new file and run it. After that, main.py can load window.ui.'}[file]}),el('div',{className:'cbar'},el('span',{textContent:nm,style:{marginRight:'auto'}}),app&&el('button',{id:'save',textContent:'Save',onclick(){app.save(nm,t)}}),el('button',{id:'copy',className:'main',textContent:'Copy code',onclick(){copy(t,pre,this)}})),pre,
+  el('div',{className:'row'},el('button',{id:'open',textContent:'Open .ui',onclick(){$('file').click()}}),app&&el('button',{id:'paste',textContent:'Paste .ui',onclick(){openUi('the copied design',app.paste())}}),el('button',{id:'new',textContent:'New window',onclick(){replace({form:{name:'Form',title:'Form',w:320,h:300},ws:[]},'New window. Undo brings the old one back.')}}),el('button',{id:'ex',textContent:'Load example',onclick(){replace(example(),'Example loaded. Undo brings your work back.')}})),
+  ].filter(Boolean)}
+};
+const replace=(o,m)=>{edit(()=>{adopt(o);sel=null});auto=true;draw();toast(m)};
+function dup(){const o=cur();if(!o)return;const F=S.form;edit(()=>{const n={...structuredClone(o),id:uid++,name:fresh(T[o.cls].base),x:clamp(o.x+10,0,Math.max(0,F.w-o.w)),y:clamp(o.y+o.h+10,0,Math.max(0,F.h-o.h))};if(n.cls==='QRadioButton')n.checked=false;S.ws.push(n);sel=n.id})}
+function del(){const o=cur();if(!o)return;edit(()=>{S.ws=S.ws.filter(w=>w!==o);sel=null});toast(o.name+' deleted')}
+
+/* ---------- export ---------- */
+const esc=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const P=(n,t,v,a='')=>`<property name="${n}"${a}><${t}>${t==='string'?esc(v):v}</${t}></property>`;
+function qss(){const a=S.form.accent,t=onCol(a);return `/* modern ${a} */
+#${S.form.name} { background-color: #f5f7fb; }
+QWidget { color: #1c2433; }
+QLineEdit, QTextEdit, QListWidget, QTableWidget { background-color: #ffffff; border: 1px solid #c3cad8; border-radius: 8px; selection-background-color: ${a}; selection-color: ${t}; }
+QLineEdit { padding: 0px 7px; }
+QTextEdit { padding: 2px 4px; }
+QLineEdit:focus, QTextEdit:focus { border: 2px solid ${a}; }
+QPushButton { background-color: ${a}; color: ${t}; border: none; border-radius: 8px; }
+QPushButton:pressed { background-color: #14222e; color: #ffffff; }
+QHeaderView::section { background-color: #e9edf5; border: none; padding: 4px; }`}
+function uiXml(){
+  const F=S.form,rect=(x,y,w,h)=>`<property name="geometry"><rect><x>${x}</x><y>${y}</y><width>${w}</width><height>${h}</height></rect></property>`;
+  const al={left:'Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter',center:'Qt::AlignCenter',right:'Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter'};
+  const L=['<?xml version="1.0" encoding="UTF-8"?>','<ui version="4.0">',` <class>${F.name}</class>`,` <widget class="QWidget" name="${F.name}">`,'  '+rect(0,0,F.w,F.h),'  '+P('windowTitle','string',F.title),...(F.theme==='modern'?['  '+P('styleSheet','string',qss())]:[])];
+  for(const w of S.ws){const p=[rect(w.x,w.y,w.w,w.h),`<property name="font"><font>${F.font?`<family>${F.font}</family>`:''}<pointsize>${w.pt}</pointsize>${w.bold?'<weight>75</weight><bold>true</bold>':''}</font></property>`];
+    if(w.style)p.push(P('styleSheet','string',w.style));
+    if(w.cls==='QTextEdit'){if(w.text)p.push(P('plainText','string',w.text))}else if('text'in w)p.push(P('text','string',w.text));
+    if(w.hint)p.push(P('placeholderText','string',w.hint));
+    if(w.pass)p.push(P('echoMode','enum','QLineEdit::Password'));
+    if('align'in w)p.push(P('alignment','set',al[w.align]));if(w.wrap)p.push(P('wordWrap','bool','true'));
+    if(w.checked)p.push(P('checked','bool','true'));
+    if('min'in w)p.push(P('minimum','number',w.min),P('maximum','number',w.max),P('value','number',w.value));
+    if('rows'in w)p.push(P('rowCount','number',w.rows));
+    for(const t of w.cols||[])p.push(`<column>${P('text','string',t)}</column>`);
+    for(const t of w.items||[])p.push(`<item>${P('text','string',t)}</item>`);
+    L.push(`  <widget class="${w.cls}" name="${w.name}">`,...p.map(x=>'   '+x),'  </widget>')}
+  L.push(' </widget>',' <resources/>',' <connections/>','</ui>','');return L.join('\n')}
+const mainPy=()=>`#Pydroid run qt
+from PyQt5.QtWidgets import QApplication
+from PyQt5.uic import loadUi
+
+# Write your functions here
+
+
+app = QApplication([])
+w = loadUi("window.ui")
+
+# Connect your buttons here
+
+w.show()
+app.exec_()
+`;
+/* one-time Pydroid setup: PyQt5 names and uic.loadUi() on top of PySide6 */
+const SETUP=String.raw`#Pydroid run qt
+# Run this once in Pydroid 3. It adds PyQt5 names and uic.loadUi(),
+# which Pydroid no longer offers, on top of PySide6.
+import importlib.util
+import os
+import sys
+import sysconfig
+from PySide6.QtWidgets import QApplication, QLabel
+
+FILES = {}
+
+FILES["__init__.py"] = r'''"""PyQt5 names for Pydroid 3, provided by PySide6."""
+PHONE = True
+'''
+
+FILES["QtCore.py"] = r'''from PySide6.QtCore import *
+from PySide6.QtCore import Signal as pyqtSignal, Slot as pyqtSlot, Property as pyqtProperty
+'''
+
+FILES["QtGui.py"] = r'''from PySide6.QtGui import *
+'''
+
+FILES["QtWidgets.py"] = r'''from PySide6.QtWidgets import *
+from PySide6 import QtWidgets as _q
+from PySide6.QtGui import QAction, QActionGroup, QColor, QPalette, QShortcut
+
+
+class QApplication(_q.QApplication):
+    def __init__(self, args=()):
+        super().__init__(list(args))
+        self.setStyle("Fusion")
+        self.setPalette(QPalette(QColor("#f5f7fb")))  # light colours, even in dark mode
+
+    def exec_(self=None):
+        return _q.QApplication.exec()
+'''
+
+FILES["uic.py"] = r'''"""loadUi() for Pydroid: reads .ui files using PySide6."""
+import os
+import sys
+import tempfile
+import traceback
+import urllib.request
+import xml.etree.ElementTree as ET
+from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6.QtCore import Qt
+
+FONTS = {"Poppins": "ofl/poppins/Poppins", "Tajawal": "ofl/tajawal/Tajawal", "Ubuntu": "ufl/ubuntu/Ubuntu",
+         "Comic Neue": "ofl/comicneue/ComicNeue", "Space Mono": "ofl/spacemono/SpaceMono"}
+BAR = 48  # height of the phone's status bar
+keep = []
+
+
+def load_font(family):
+    for style in ("Regular", "Bold"):
+        name = FONTS[family] + "-" + style + ".ttf"
+        path = os.path.join(tempfile.gettempdir(), os.path.basename(name))
+        try:
+            if not os.path.exists(path):
+                data = urllib.request.urlopen("https://raw.githubusercontent.com/google/fonts/main/" + name, timeout=6).read()
+                with open(path, "wb") as f:
+                    f.write(data)
+            QtGui.QFontDatabase.addApplicationFont(path)
+        except Exception as e:
+            print("Font not loaded:", e)
+
+
+def folders():
+    """The folder of the program; other places only if that one cannot be used."""
+    f = sys._getframe()
+    while f and f.f_code.co_filename == __file__:
+        f = f.f_back
+    home = os.path.dirname(os.path.abspath(f.f_code.co_filename)) if f else os.getcwd()
+    if os.access(home, os.W_OK):
+        return [home]
+    return list(dict.fromkeys([home, os.getcwd(), os.path.dirname(os.path.abspath(sys.argv[0]))]))
+
+
+def find(name, places):
+    for folder in places:
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def save(name, text, places):
+    old = find(name, places)
+    for path in ([old] if old else []) + [os.path.join(f, name) for f in places]:
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            return path
+        except OSError:
+            pass
+    raise OSError("Cannot save " + name + ". Save your program in a folder first, then run it again.")
+
+
+def clipboard_ui():
+    text = QtWidgets.QApplication.clipboard().text().strip()
+    try:
+        return text if ET.fromstring(text.encode("utf-8")).tag == "ui" else None
+    except ET.ParseError:
+        return None
+
+
+def import_dialog(name, places):
+    """Takes the .ui copied in the designer and saves it next to the program."""
+    d = QtWidgets.QDialog()
+    d.setWindowTitle("Import " + name)
+    box = QtWidgets.QVBoxLayout(d)
+    box.setContentsMargins(24, BAR + 24, 24, 24)
+    box.setSpacing(16)
+    msg = QtWidgets.QLabel("In the designer, open Files, choose window.ui and tap Copy code. Then come back and tap Import.")
+    msg.setWordWrap(True)
+    msg.setMinimumHeight(150)
+    msg.setStyleSheet("font-size: 16px;")
+    box.addWidget(msg)
+    ok = QtWidgets.QPushButton("Import " + name)
+    no = QtWidgets.QPushButton("Cancel")
+    for b in (ok, no):
+        b.setMinimumHeight(48)
+        box.addWidget(b)
+    box.addStretch()
+
+    def take():
+        text = clipboard_ui()
+        if text is None:
+            msg.setText("The clipboard does not hold a .ui design. In the designer, open Files, choose window.ui, tap Copy code, then try again.")
+            return
+        try:
+            save(name, text, places)
+        except OSError as e:
+            msg.setText(str(e))
+            return
+        d.accept()
+
+    ok.clicked.connect(take)
+    no.clicked.connect(d.reject)
+    d.resize(360, 640)
+    return d.exec() == QtWidgets.QDialog.DialogCode.Accepted
+
+
+def build(root, base):
+    """Creates the widgets, with Qt's own loader when Pydroid has it."""
+    try:
+        from PySide6.QtUiTools import QUiLoader
+    except ImportError:
+        return simple_build(root, base)
+
+    class Loader(QUiLoader):
+        def createWidget(self, cls, parent=None, name=""):
+            if parent is None and base is not None:
+                return base
+            return super().createWidget(cls, parent, name)
+
+    data = QtCore.QByteArray(ET.tostring(root, encoding="utf-8"))
+    buf = QtCore.QBuffer(data)
+    buf.open(QtCore.QIODevice.OpenModeFlag.ReadOnly)
+    loader = Loader()
+    w = loader.load(buf)
+    if w is None:
+        raise ValueError("Cannot read the .ui file: " + loader.errorString())
+    return w
+
+
+def simple_build(root, base):
+    def value(p):
+        v = p[0]
+        if v.tag == "rect":
+            return QtCore.QRect(*[int(v.find(k).text) for k in ("x", "y", "width", "height")])
+        if v.tag == "font":
+            f = QtGui.QFont(v.findtext("family") or QtWidgets.QApplication.font().family())
+            f.setBold(v.findtext("bold") == "true")
+            return f
+        if v.tag == "number":
+            return int(v.text)
+        if v.tag == "bool":
+            return v.text == "true"
+        return v.text or ""
+
+    def make(e, parent):
+        w = base if parent is None and base is not None else getattr(QtWidgets, e.get("class"))(parent)
+        w.setObjectName(e.get("name", ""))
+        for p in e.findall("property"):
+            n = p.get("name")
+            if n == "alignment":
+                t = p[0].text
+                w.setAlignment(Qt.AlignmentFlag.AlignCenter if "AlignCenter" in t else (Qt.AlignmentFlag.AlignRight if "AlignRight" in t else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignVCenter)
+            elif n == "echoMode":
+                w.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
+            elif len(p):
+                w.setProperty(n, value(p))
+        heads = [c.findtext("property/string") or "" for c in e.findall("column")]
+        if heads:
+            w.setColumnCount(len(heads))
+            w.setHorizontalHeaderLabels(heads)
+        items = [i.findtext("property/string") or "" for i in e.findall("item")]
+        if items:
+            w.addItems(items)
+        for c in e.findall("widget"):
+            make(c, w)
+        return w
+
+    return make(root.find("widget"), None)
+
+
+def show_error(kind, error, tb):
+    """Shows mistakes in the program on the screen."""
+    traceback.print_exception(kind, error, tb)
+    while tb and tb.tb_next:
+        tb = tb.tb_next
+    box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, "Error", f"{kind.__name__}: {error}\n\nLine {tb.tb_lineno if tb else '?'}")
+    box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    keep.append(box)
+    box.open()
+
+
+def add_page(w, name, places):
+    """Puts the window under a title bar that sits below the status bar."""
+    size = w.size()
+    page = QtWidgets.QWidget()
+    if hasattr(Qt.WidgetAttribute, "WA_ContentsMarginsRespectsSafeArea"):
+        page.setAttribute(Qt.WidgetAttribute.WA_ContentsMarginsRespectsSafeArea, False)
+    style = w.styleSheet()
+    color = style[10:17] if style.startswith("/* modern #") else "#ffffff"
+    ink = "#ffffff" if QtGui.QColor(color).lightness() < 150 else "#14222e"
+    bar = QtWidgets.QWidget()
+    bar.setObjectName("bar")
+    bar.setStyleSheet(f"#bar {{ background-color: {color}; }} QLabel, QPushButton {{ color: {ink}; background: transparent; border: none; }}")
+    row = QtWidgets.QHBoxLayout(bar)
+    row.setContentsMargins(16, BAR, 4, 0)
+    title = QtWidgets.QLabel(w.windowTitle())
+    f = QtGui.QFont(QtWidgets.QApplication.font())
+    f.setPixelSize(18)
+    f.setBold(True)
+    title.setFont(f)
+    w.windowTitleChanged.connect(title.setText)
+    row.addWidget(title, 1)
+    if name:
+        again = QtWidgets.QPushButton("Import .ui")
+        again.setFixedSize(96, 52)
+        row.addWidget(again)
+
+        def replace():
+            if import_dialog(name, places):
+                QtWidgets.QMessageBox.information(page, "Design updated", "Run your program again to see the new design.")
+
+        again.clicked.connect(replace)
+    bar.setFixedHeight(BAR + 52)
+    w.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+    area = QtWidgets.QScrollArea()
+    area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+    area.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+    w.setFixedSize(size)
+    area.setWidget(w)
+    box = QtWidgets.QVBoxLayout(page)
+    box.setContentsMargins(0, 0, 0, 0)
+    box.setSpacing(0)
+    box.addWidget(bar)
+    box.addWidget(area)
+    page.resize(size.width(), size.height() + BAR + 52)
+    w.show, w.hide, w.close = page.show, page.hide, page.close
+    w.page = page
+    keep.append(page)
+
+
+def loadUi(uifile, baseinstance=None, package="", resource_suffix=""):
+    name = None
+    places = folders()
+    if hasattr(uifile, "read"):
+        text = uifile.read()
+    else:
+        name = os.path.basename(str(uifile))
+        path = str(uifile) if os.path.isabs(str(uifile)) and os.path.isfile(str(uifile)) else find(str(uifile), places)
+        if path is None:
+            if not import_dialog(name, places):
+                raise SystemExit("No design was imported.")
+            path = find(name, places)
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    root = ET.fromstring(text.encode("utf-8") if isinstance(text, str) else text)
+    families = list(dict.fromkeys(e.text for e in root.iter("family")))
+    for family in families:
+        if family in FONTS:
+            load_font(family)
+    if families:
+        QtWidgets.QApplication.setFont(QtGui.QFont(families[0]))
+    w = build(root, baseinstance)
+    parts = {c.objectName(): c for c in w.findChildren(QtCore.QObject) if c.objectName()}
+    for key, part in parts.items():
+        if not key.startswith("qt_"):
+            setattr(w, key, part)
+    # Sizes in points look too small on Android, so use pixels as on a PC
+    for e in root.iter("widget"):
+        size = e.findtext("property[@name='font']/font/pointsize")
+        part = parts.get(e.get("name"))
+        if size and part is not None:
+            f = part.font()
+            f.setPixelSize(round(int(size) * 4 / 3))
+            part.setFont(f)
+    add_page(w, name, places)
+    sys.excepthook = show_error
+    return w
+'''
+
+
+def install():
+    if "ANDROID_ROOT" not in os.environ and not hasattr(sys, "getandroidapilevel"):
+        return "This setup is only for Pydroid on Android. On a computer, install PyQt5 with pip."
+    folder = os.path.join(sysconfig.get_paths()["purelib"], "PyQt5")
+    real = importlib.util.find_spec("PyQt5")
+    if real and real.origin and "PHONE = True" not in open(real.origin, encoding="utf-8").read():
+        return "PyQt5 is already installed here. Nothing was changed."
+    try:
+        os.makedirs(folder, exist_ok=True)
+        for name, text in FILES.items():
+            with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+                f.write(text)
+    except OSError as e:
+        return "Setup failed: " + str(e)
+    return "Setup is done. You can now run main.py, and you do not need this file again."
+
+
+app = QApplication([])
+label = QLabel(install())
+label.setWordWrap(True)
+label.setMargin(24)
+label.setStyleSheet("background-color: #ffffff; color: #14222e; font-size: 18px;")
+label.resize(360, 640)
+label.show()
+app.exec()
+`;
+const files=()=>({'main.py':mainPy(),'window.ui':uiXml(),'setup_phone.py':SETUP});
+
+/* ---------- import ---------- */
+function parseUi(src){
+  const doc=new DOMParser().parseFromString(src,'text/xml');if(doc.querySelector('parsererror')||doc.documentElement.nodeName!=='ui')throw Error('This is not a valid .ui file');
+  const kids=(e,n)=>[...e.children].filter(c=>c.nodeName===n),prop=(e,n)=>kids(e,'property').find(p=>p.getAttribute('name')===n),val=(e,n)=>prop(e,n)?.firstElementChild?.textContent;
+  const geo=e=>{const r=prop(e,'geometry')?.querySelector('rect');return r&&['x','y','width','height'].map(k=>Math.round(+r.querySelector(k)?.textContent)||0)};
+  const top=kids(doc.documentElement,'widget')[0];if(!top)throw Error('No window found in this file');
+  const g=geo(top)||[0,0,320,300],used=new Set(),ws=[],note={skip:0,lay:0};let ly=10;
+  const uniq=(n,b)=>{let s=okId(n)&&!QW.has(n)?n:b,i=2,r=s;while(used.has(r))r=s+'_'+i++;used.add(r);return r};
+  const mo=(val(top,'styleSheet')||'').match(/\/\* modern (#[0-9a-f]{6}) \*\//i),fam=top.querySelector('font > family')?.textContent;
+  const form={font:FONTS[fam]?fam:'',theme:mo?'modern':'classic',accent:mo?mo[1]:'#306998',name:uniq(top.getAttribute('name')||'Form','Form'),title:val(top,'windowTitle')||'Form',w:clamp(g[2],120,2000),h:clamp(g[3],80,2000)};
+  const walk=(e,ox,oy)=>{for(const c of e.children){
+    if(c.nodeName==='layout'||(c.nodeName==='item'&&e.nodeName==='layout')){walk(c,ox,oy);continue}
+    if(c.nodeName!=='widget')continue;const cls=c.getAttribute('class'),r=geo(c);
+    if(!T[cls]){if(!/^Q(Widget|MenuBar|StatusBar)$/.test(cls))note.skip++;walk(c,ox+(r?r[0]:0),oy+(r?r[1]:0));continue}
+    const o=mk(cls,{name:uniq(c.getAttribute('name')||'',T[cls].base)});
+    if(r){o.x=clamp(ox+r[0],0,2000);o.y=clamp(oy+r[1],0,2000);o.w=clamp(r[2],10,2000);o.h=clamp(r[3],10,2000)}else{note.lay++;o.x=10;o.y=ly;ly+=o.h+10}
+    const f=prop(c,'font');o.pt=clamp(+f?.querySelector('pointsize')?.textContent||10,5,96);o.bold=f?.querySelector('bold')?.textContent==='true';o.style=val(c,'styleSheet')||'';
+    if('text'in o)o.text=val(c,'text')||'';if(cls==='QTextEdit')o.text=val(c,'plainText')??(new DOMParser().parseFromString(val(c,'html')||'','text/html').body.textContent.trim());
+    if('hint'in o)o.hint=val(c,'placeholderText')||'';if('pass'in o)o.pass=/Password/.test(val(c,'echoMode'));
+    const a=val(c,'alignment')||'';if('align'in o)o.align=/AlignRight|AlignTrailing/.test(a)?'right':/AlignCenter|AlignHCenter/.test(a)?'center':'left';
+    if('wrap'in o)o.wrap=val(c,'wordWrap')==='true';if('checked'in o)o.checked=val(c,'checked')==='true';
+    if('min'in o){o.min=Math.round(+(val(c,'minimum')??0))||0;o.max=Math.round(+(val(c,'maximum')??99))||0;o.value=Math.round(+(val(c,'value')??o.min))||0}
+    if('items'in o)o.items=kids(c,'item').map(i=>val(i,'text')||'');
+    if('cols'in o){const n=clamp(+val(c,'columnCount')||0,0,100);o.cols=kids(c,'column').map(i=>val(i,'text')||'');while(o.cols.length<n)o.cols.push(String(o.cols.length+1));o.rows=clamp(+val(c,'rowCount')||kids(c,'row').length,0,1000)}
+    ws.push(o)}};
+  walk(top,0,0);if(note.lay)form.h=Math.max(form.h,Math.min(2000,ly));
+  return{S:{form,ws},note}}
+function openUi(name,text){
+  try{const r=parseUi(text);
+    replace(r.S,'Opened '+name+(r.note.skip?`. ${r.note.skip} unsupported widget(s) left out`:'')+(r.note.lay?'. Layouts were replaced by fixed positions':''))}
+  catch(x){toast(x.message)}}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)openUi(f.name,await f.text())});
+window.saved=ok=>toast(ok?'Saved':'Not saved');
+window.goBack=()=>{if(live){$('play').click();return true}return false}; /* Android back button */
+
+/* ---------- controls and start ---------- */
+$('undo').onclick=()=>step(past,next);$('redo').onclick=()=>step(next,past);
+$('play').onclick=()=>{live=!live;$('play').textContent=live?'Edit':'Preview';document.body.classList.toggle('playing',live);draw();if(live)toast('Preview of the look only')};
+const z=k=>{auto=false;zoom=clamp(zoom*k,.3,3);draw()};$('zi').onclick=()=>z(1.25);$('zo').onclick=()=>z(.8);$('zf').onclick=()=>{auto=true;draw()};
+addEventListener('keydown',e=>{if(live||e.target.closest?.('input,textarea,select'))return;const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),o=cur();
+  if(c&&k==='z'){e.preventDefault();e.shiftKey?step(next,past):step(past,next)}else if(c&&k==='y'){e.preventDefault();step(next,past)}
+  else if(o&&(k==='delete'||k==='backspace'))del();else if(o&&c&&k==='d'){e.preventDefault();dup()}
+  else if(o&&k.startsWith('arrow')&&!e.target.closest('nav,aside')){e.preventDefault();const n=e.shiftKey?10:1;edit(()=>{o.x=clamp(o.x+(k==='arrowright'?n:k==='arrowleft'?-n:0),0,2000);o.y=clamp(o.y+(k==='arrowdown'?n:k==='arrowup'?-n:0),0,2000)},'nudge'+o.id)}});
+addEventListener('resize',()=>{const a=document.activeElement;if(a?.closest?.('#pane')&&a.matches('input,textarea'))requestAnimationFrame(()=>a.scrollIntoView({block:'center'}))});
+function start(d){
+  let s=d?.S;if(!s)try{s=JSON.parse(app?app.kept():localStorage.getItem(KEY))}catch{}
+  adopt(s?.ws&&s.form?s:example());
+  if(d?.S){sel=d.sel;tab=d.tab||tab;file=['main','ui','setup'].includes(d.file)?d.file:'main'}else if(!s)sel=S.ws[3].id;
+  if(!cur())sel=null;tabs();done();
+  const ro=new ResizeObserver(()=>{if(!drag)draw()});ro.observe($('desk'));}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>

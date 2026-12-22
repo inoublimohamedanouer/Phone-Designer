@@ -1,0 +1,9 @@
+out/
+*.apk
+*.idsig
+# private signing key: never publish
+signing.p12
+signing-password.txt
+*.p12
+*.jks
+*.keystore
